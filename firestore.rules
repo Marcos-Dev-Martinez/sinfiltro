@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────
+// REGLAS DE FIRESTORE PARA SINFILTRO
+// Proyecto: sinfiltro-5fe3b
+//
+// Esto es una COPIA de lo que hay en la consola. «firebase deploy» no la
+// sube: la web y la base de datos están en proyectos distintos.
+//
+// El filtro de palabras y el de alias están en el navegador. Estas reglas se
+// aplican en el servidor de Google y son las que protegen los datos: nadie
+// puede borrar mensajes, alterar los «me gusta» ni guardar campos o textos
+// enormes.
+// ─────────────────────────────────────────────────────────────────────────
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── MENSAJES ────────────────────────────────────────────────────────
+    match /mensajes/{mensajeId} {
+
+      // Cualquiera puede leerlos: el muro es público por diseño.
+      allow read: if true;
+
+      // Crear: solo con la forma exacta que usa la web.
+      allow create: if
+           request.resource.data.keys().hasOnly(['texto', 'alias', 'fecha', 'likes'])
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0
+        && request.resource.data.texto.size() <= 200
+        && request.resource.data.alias is string
+        && request.resource.data.alias.size() > 0
+        && request.resource.data.alias.size() <= 15
+        && request.resource.data.likes == 0
+        && request.resource.data.fecha is number;
+
+      // Actualizar: SOLO para sumar un "me gusta", de uno en uno.
+      // Nadie puede cambiar el texto de un mensaje ya publicado ni poner
+      // el contador a mil.
+      allow update: if
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && request.resource.data.likes == resource.data.likes + 1;
+
+      // Borrar: nadie desde la web. Si necesitas retirar un mensaje por
+      // moderación, hazlo desde la consola de Firebase.
+      allow delete: if false;
+    }
+
+    // ── PRESENCIA (contador de gente conectada) ─────────────────────────
+    match /presencia/{sesionId} {
+      allow read: if true;
+
+      // Solo el campo 'ts' con la marca de tiempo.
+      allow create, update: if
+           request.resource.data.keys().hasOnly(['ts'])
+        && request.resource.data.ts is number;
+
+      // La web limpia las sesiones caducadas de otros, así que el borrado
+      // queda abierto. Son datos efímeros y sin valor.
+      allow delete: if true;
+    }
+
+    // ── TODO LO DEMÁS, CERRADO ──────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

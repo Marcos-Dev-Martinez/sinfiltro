@@ -3,8 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SinFiltro</title>
+  <title>SinFiltro: escribe lo que sientes, sin que nadie te juzgue</title>
+  <meta name="description" content="Un muro anónimo para contar cómo te sientes en 200 letras y leer que a otros les pasa lo mismo. Sin registro, sin cuentas y sin cookies.">
+  <link rel="canonical" href="https://sinfiltro-a348f.web.app/">
   <meta name="theme-color" content="#0d0d0d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="SinFiltro">
+  <meta property="og:description" content="Escribe lo que sientes, sin que nadie te juzgue. Anónimo y sin registro.">
+  <meta property="og:url" content="https://sinfiltro-a348f.web.app/">
+  <meta property="og:image" content="https://sinfiltro-a348f.web.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
@@ -25,10 +38,11 @@
       --surface: #1a1a1a;
       --surface2:#222;
       --border:  #2e2e2e;
-      --verde:   #4CAF50;
-      --rojo:    #e74c3c;
+      --verde:   #2e7d32; /* con letras blancas da 5,1:1 */
+      --rojo:    #ff7a6b;
+      --violeta: #a29cff;
       --texto:   #e0e0e0;
-      --muted:   #888;
+      --muted:   #9a9a9a;
     }
 
     * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
@@ -126,7 +140,17 @@
       -webkit-appearance: none;
     }
 
+    textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
     textarea:focus { border-color: #555; }
+
+    /* etiquetas para lectores de pantalla: están, pero no se ven */
+    .oculto {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
 
     .contador {
       font-size: 0.75rem;
@@ -166,6 +190,7 @@
       border: none;
       border-radius: 10px;
       padding: 11px 20px;
+      font-family: inherit;
       font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
@@ -176,13 +201,37 @@
       min-height: 44px;
     }
 
-    button.publicar:active { transform: scale(0.96); background: #43a047; }
+    button.publicar:disabled { opacity: 0.6; cursor: default; }
+    button.publicar:active { transform: scale(0.96); background: #256629; }
+
+    .form-nota {
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+    .form-nota a { color: var(--texto); text-underline-offset: 3px; }
+
+    /* ── 024 ── */
+    .ayuda-024 {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      margin: -12px 0 28px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .ayuda-024 a {
+      color: #7ddc80;
+      font-weight: 700;
+      text-underline-offset: 3px;
+    }
 
     /* ── HUMOR DEL DÍA ── */
     .humor-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-left: 3px solid #6c63ff;
+      border-left: 3px solid var(--violeta);
       border-radius: 12px;
       padding: 14px 16px;
       margin-bottom: 28px;
@@ -200,7 +249,7 @@
       font-weight: 600;
       letter-spacing: 1.2px;
       text-transform: uppercase;
-      color: #6c63ff;
+      color: var(--violeta);
       margin-bottom: 4px;
     }
 
@@ -216,8 +265,8 @@
       color: var(--muted);
       font-size: 0.8rem;
       cursor: pointer;
-      margin-top: 8px;
-      padding: 0;
+      margin-top: 4px;
+      padding: 6px 0;
       font-family: inherit;
       transition: color 0.2s;
     }
@@ -242,9 +291,10 @@
       padding: 14px 16px;
       margin-bottom: 10px;
       transition: border-color 0.2s;
-      /* animación entrada */
-      animation: slideIn 0.25s ease both;
     }
+
+    /* solo se animan los mensajes que acaban de llegar */
+    .post.nuevo { animation: slideIn 0.25s ease both; }
 
     @keyframes slideIn {
       from { opacity:0; transform: translateY(10px); }
@@ -309,8 +359,31 @@
     }
 
     .like-btn:active    { transform: scale(0.93); }
-    .like-btn:hover     { border-color: #e74c3c; color: #e74c3c; }
-    .like-btn.liked     { border-color: #e74c3c; color: #e74c3c; background: rgba(231,76,60,0.08); }
+    .like-btn:hover     { border-color: var(--rojo); color: var(--rojo); }
+    .like-btn.liked     { border-color: var(--rojo); color: var(--rojo); background: rgba(231,76,60,0.08); }
+
+    /* ── ESTADO DE LA LISTA Y VER MÁS ── */
+    .lista-estado {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      padding: 8px 2px 16px;
+    }
+    .ver-mas {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 4px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--texto);
+      font: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .ver-mas:hover { background: var(--surface); }
+    [hidden] { display: none !important; }
 
     /* ── REDES ── */
     .redes {
@@ -393,12 +466,20 @@
       transition: opacity 0.3s, transform 0.3s;
       pointer-events: none;
       z-index: 999;
-      white-space: nowrap;
+      width: max-content;
       max-width: 90vw;
       text-align: center;
     }
 
     .toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
+
+    /* Quien pide menos movimiento en su sistema, no lo tiene */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
 
     /* ── RESPONSIVE EXTRA ── */
     @media (max-width: 380px) {
@@ -415,7 +496,7 @@
   <p>Escribe lo que sientes, sin que nadie te juzgue</p>
   <div class="online-badge" id="onlineBadge">
     <span class="online-dot" aria-hidden="true"></span>
-    <span id="onlineCount">1</span>&nbsp;<span id="onlineLabel">persona online</span>
+    <span id="onlineCount">1</span> <span id="onlineLabel">persona online</span>
   </div>
 </header>
 
@@ -429,32 +510,45 @@
 
   <!-- FORMULARIO -->
   <div class="form-box">
-    <textarea id="mensaje" placeholder="¿Qué quieres decir hoy?" maxlength="200" autocomplete="off" autocorrect="on" spellcheck="true"></textarea>
+    <label class="oculto" for="mensaje">Tu mensaje, de 200 letras como mucho</label>
+    <textarea id="mensaje" aria-describedby="contador nota" placeholder="¿Qué quieres decir hoy?" maxlength="200" autocomplete="off" autocorrect="on" spellcheck="true"></textarea>
     <div class="contador" id="contador">0 / 200</div>
     <div class="form-fila">
+      <label class="oculto" for="alias">Alias, opcional</label>
       <input type="text" id="alias" placeholder="Alias (opcional)" maxlength="15" autocomplete="off" autocorrect="off" autocapitalize="none">
-      <button class="publicar" onclick="publicar()">Publicar</button>
+      <button class="publicar" id="btnPublicar" type="button" onclick="publicar()">Publicar</button>
     </div>
+    <p class="form-nota" id="nota">
+      Tu mensaje será público. Al publicarlo aceptas la
+      <a href="politica-privacidad.html">política de privacidad</a>, también si cuentas algo de tu
+      salud. No pongas nombres, teléfonos ni nada que te identifique.
+    </p>
   </div>
+
+  <!-- 024: va aquí arriba para que se vea sin bajar todo el muro -->
+  <p class="ayuda-024">
+    ¿Lo estás pasando mal? Llama al <a href="tel:024">024</a>: es gratis y atiende las 24 horas.
+    En una emergencia, llama al <a href="tel:112">112</a>.
+  </p>
 
   <!-- HUMOR DEL DÍA -->
   <div class="humor-box" id="humorBox">
-    <div class="humor-emoji" id="humorEmoji">💬</div>
+    <div class="humor-emoji" id="humorEmoji" aria-hidden="true">💬</div>
     <div class="humor-content">
       <div class="humor-label">Frase del momento</div>
-      <div class="humor-texto" id="humorTexto">Cargando…</div>
-      <button class="humor-btn" onclick="nuevaFrase()">↻ Otra frase</button>
+      <div class="humor-texto" id="humorTexto" aria-live="polite">Cargando…</div>
+      <button class="humor-btn" type="button" onclick="nuevaFrase()"><span aria-hidden="true">↻</span> Otra frase</button>
     </div>
   </div>
 
   <!-- MENSAJES -->
-  <div class="mensajes-titulo">Mensajes de la comunidad</div>
+  <h2 class="mensajes-titulo">Mensajes de la comunidad</h2>
+  <p class="lista-estado" id="listaEstado">Cargando mensajes…</p>
   <div id="posts"></div>
+  <button class="ver-mas" id="verMas" type="button" hidden>Ver más mensajes</button>
 
   <!-- REDES -->
-  <!-- OJO: estos tres enlaces siguen apuntando a "#" y no llevan a ninguna
-       parte. Ponles la URL real de tus perfiles o quítalos: un enlace muerto
-       da peor impresión que no tenerlo. -->
+  <!-- Van a "#" a propósito: era un proyecto de clase y no hay perfiles. -->
   <div class="redes">
     <a href="#">📸 Instagram</a>
     <a href="#">🎮 Discord</a>
@@ -479,7 +573,7 @@
 
 </main>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
   // ── FIREBASE ──
@@ -525,41 +619,88 @@
   nuevaFrase();
 
   // ── TOAST ──
+  let relojToast = null;
+
   function toast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2500);
+    clearTimeout(relojToast);
+    // Cuanto más largo el aviso, más tiempo en pantalla
+    relojToast = setTimeout(() => t.classList.remove('show'), Math.max(2500, msg.length * 75));
   }
 
   // ── CONTADOR ──
-  document.getElementById("mensaje").addEventListener("input", function() {
-    const len = this.value.length;
+  function pintarContador() {
+    const len = document.getElementById("mensaje").value.length;
     const el  = document.getElementById("contador");
     el.textContent = len + " / 200";
     el.classList.toggle("limite", len >= 180);
-  });
+  }
+  document.getElementById("mensaje").addEventListener("input", pintarContador);
 
   // ── FILTROS ──
+  // Se comparan palabras ENTERAS. Antes se buscaban las letras dentro de
+  // cualquier palabra, y «ridículo», «vínculo» o «disputa» no se podían
+  // publicar. Van sin tildes porque el texto se compara sin tildes.
   const palabrasProhibidas = [
-    "puta", "mierda", "idiota", "imbécil", "imbecil", "gilipollas",
-    "capullo", "cabrón", "cabron", "zorra", "subnormal", "retrasado",
-    "bastardo", "maricón", "maricon", "puto", "hostia", "joder",
-    "cojones", "coño", "polla", "culo", "hijo de puta", "hdp",
-    "estúpido", "estupido", "inútil", "inutil", "animal", "pedazo de mierda",
-    "negro de mierda", "vete a la mierda", "muérete", "muerate"
+    "puta", "puto", "mierda", "idiota", "imbecil", "gilipollas", "capullo",
+    "cabron", "cabrona", "zorra", "subnormal", "retrasado", "retrasada",
+    "bastardo", "bastarda", "maricon", "hostia", "joder", "cojones", "coño",
+    "polla", "culo", "hdp", "estupido", "estupida", "muerete"
   ];
+
+  // Estas palabras sueltas son normales («me siento inútil», «mi animal»).
+  // Solo molestan cuando van contra alguien.
+  const frasesProhibidas = [
+    "eres inutil", "eres un inutil", "eres una inutil", "eres un animal"
+  ];
+
+  // En un muro para desahogarse, «me siento una mierda» o «en clase me llaman
+  // subnormal» no son insultos: es alguien contando lo que le pasa. Si justo
+  // antes de la palabra habla de sí mismo, se deja publicar.
+  const hablaDeSi = /\b(me (siento|sentia|senti|veo|creo|llaman|llamaban|llamaron|llama|llamo|dicen|decian|dijeron|dice|dijo|he sentido|han llamado|ha llamado|han dicho|ha dicho)|soy|estoy|era|fui)\b/;
+
   const aliasProhibidos = [
     "admin", "moderador", "owner", "staff", "mod", "soporte",
     "support", "sistema", "system", "bot", "official", "oficial",
     "sinfiltro", "root", "superadmin", "administrador"
   ];
 
-  function textoValido(t)  { return !palabrasProhibidas.some(p => t.toLowerCase().includes(p)); }
-  function aliasValido(a)  {
+  // Minúsculas y sin tildes, pero respetando la eñe
+  function sinTildes(t) {
+    return t.toLowerCase().normalize("NFD")
+      .replace(/n\u0303/g, "ñ")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
+
+  // Devuelve la palabra que no se puede publicar, o null si está todo bien
+  function palabraNoPermitida(texto) {
+    const originales = texto.normalize("NFC").match(/[\p{L}\p{N}]+/gu) || [];
+    const palabras   = originales.map(sinTildes);
+
+    for (let i = 0; i < palabras.length; i++) {
+      const p = palabras[i];
+      const esta = palabrasProhibidas.some(x => p === x || p === x + "s" || p === x + "es");
+      if (!esta) continue;
+      const antes = palabras.slice(Math.max(0, i - 6), i).join(" ");
+      if (!hablaDeSi.test(antes)) return originales[i];
+    }
+
+    const todo = " " + palabras.join(" ") + " ";
+    return frasesProhibidas.find(f => todo.includes(" " + f + " ")) || null;
+  }
+
+  // El alias se limpia ANTES de comprobarlo. Al revés, «Admin!» pasaba el
+  // filtro y se publicaba como «Admin». Las tildes y la eñe se quedan.
+  function limpiarAlias(a) {
+    return a.normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
+  }
+
+  function aliasValido(a) {
     if (a.length > 15) return false;
-    if (aliasProhibidos.includes(a.toLowerCase())) return false;
-    return true;
+    if (aliasProhibidos.includes(sinTildes(a).replace(/ /g, ""))) return false;
+    return !palabraNoPermitida(a);
   }
 
   // ── FECHA ──
@@ -571,14 +712,20 @@
   // ── PUBLICAR ──
   function publicar() {
     const mensaje = document.getElementById("mensaje").value.trim();
-    let   alias   = document.getElementById("alias").value.trim() || "Anónimo";
+    const alias   = limpiarAlias(document.getElementById("alias").value) || "Anónimo";
+    const boton   = document.getElementById("btnPublicar");
 
     if (!mensaje)             return toast("Escribe algo primero");
     if (mensaje.length > 200) return toast("Mensaje demasiado largo");
-    if (!textoValido(mensaje)) return toast("Mensaje no permitido 🚫");
-    if (!aliasValido(alias))   return toast("Alias no permitido 🚫");
 
-    alias = alias.replace(/[^a-zA-Z0-9 ]/g, "");
+    const mala = palabraNoPermitida(mensaje);
+    if (mala)                 return toast("«" + mala + "» no se puede publicar aquí. Cámbialo y prueba otra vez.");
+    if (!aliasValido(alias))  return toast("Ese alias no se puede usar. Prueba con otro.");
+    if (!navigator.onLine)    return toast("No tienes conexión. Tu mensaje sigue aquí, prueba en un momento.");
+
+    // Mientras se envía, el botón se apaga para no publicarlo dos veces
+    boton.disabled = true;
+    const tarda = setTimeout(() => toast("Está tardando más de lo normal…"), 8000);
 
     db.collection("mensajes").add({
       texto: mensaje,
@@ -588,88 +735,167 @@
     }).then(() => {
       document.getElementById("mensaje").value = "";
       document.getElementById("alias").value   = "";
-      document.getElementById("contador").textContent = "0 / 200";
+      pintarContador();
       toast("¡Publicado! ✓");
       // cierra teclado en móvil
-      document.activeElement.blur();
+      if (document.activeElement) document.activeElement.blur();
+    }).catch(() => {
+      toast("No se ha podido publicar. Tu mensaje sigue aquí, prueba otra vez.");
+    }).then(() => {
+      clearTimeout(tarda);
+      boton.disabled = false;
     });
   }
 
+  // ── «ME GUSTA» GUARDADOS EN ESTE NAVEGADOR ──
+  // En algunos navegadores localStorage está bloqueado y da error al usarlo
+  function yaDioLike(id)    { try { return !!localStorage.getItem(id); } catch (e) { return false; } }
+  function guardarLike(id)  { try { localStorage.setItem(id, true); } catch (e) {} }
+  function quitarLike(id)   { try { localStorage.removeItem(id); } catch (e) {} }
+
+  function darLike(id, post) {
+    if (yaDioLike(id)) { toast("Ya le diste a me gusta"); return; }
+    guardarLike(id);
+    // increment suma en el servidor: si dos personas pulsan a la vez, cuentan las dos
+    db.collection("mensajes").doc(id)
+      .update({ likes: firebase.firestore.FieldValue.increment(1) })
+      .catch(() => {
+        quitarLike(id);
+        pintarLikes(post, id, post.likes);
+        toast("No se ha podido guardar tu me gusta");
+      });
+  }
+
+  function pintarLikes(post, id, n) {
+    const dado = yaDioLike(id);
+    const btn  = post.querySelector(".like-btn");
+    post.likes = n;
+    btn.classList.toggle("liked", dado);
+    btn.setAttribute("aria-pressed", dado ? "true" : "false");
+    btn.setAttribute("aria-label", "Me gusta. " + n + (n === 1 ? " persona" : " personas"));
+    btn.querySelector(".like-num").textContent = n;
+  }
+
   // ── MOSTRAR MENSAJES ──
-  db.collection("mensajes").orderBy("fecha", "desc").onSnapshot(snapshot => {
-    document.getElementById("posts").innerHTML = "";
+  function crearPost(id, data) {
+    const post = document.createElement("article");
+    post.className = "post";
 
-    snapshot.forEach(doc => {
-      const data      = doc.data();
-      const yaDioLike = localStorage.getItem(doc.id);
+    // ─────────────────────────────────────────────────────────────
+    // IMPORTANTE: el alias y el texto los escribe cualquiera que
+    // entre en la web. Se insertan con textContent, que trata el
+    // contenido como texto plano y nunca como código.
+    // No cambies esto por innerHTML.
+    // ─────────────────────────────────────────────────────────────
+    const cabecera = document.createElement("div");
+    cabecera.className = "post-header";
 
-      const post = document.createElement("div");
-      post.className = "post";
+    const spanAlias = document.createElement("span");
+    spanAlias.className = "post-alias";
+    // Los mensajes de antes se guardaron como «Annimo», sin la ó
+    spanAlias.textContent = !data.alias || data.alias === "Annimo" ? "Anónimo" : data.alias;
 
-      // ─────────────────────────────────────────────────────────────
-      // IMPORTANTE: el alias y el texto los escribe cualquiera que
-      // entre en la web. Antes se metían con innerHTML, así que un
-      // mensaje con HTML dentro se ejecutaba en el navegador de todos
-      // los visitantes. Ahora se insertan con textContent, que trata
-      // el contenido como texto plano y nunca como código.
-      // No cambies esto por innerHTML.
-      // ─────────────────────────────────────────────────────────────
-      const cabecera = document.createElement("div");
-      cabecera.className = "post-header";
+    const spanFecha = document.createElement("time");
+    spanFecha.className = "post-fecha";
+    spanFecha.textContent = fechaLegible(data.fecha);
 
-      const spanAlias = document.createElement("span");
-      spanAlias.className = "post-alias";
-      spanAlias.textContent = data.alias || "Anónimo";
+    cabecera.append(spanAlias, spanFecha);
 
-      const spanFecha = document.createElement("span");
-      spanFecha.className = "post-fecha";
-      spanFecha.textContent = fechaLegible(data.fecha);
+    const cuerpo = document.createElement("div");
+    cuerpo.className = "post-texto";
+    cuerpo.textContent = data.texto || "";
 
-      cabecera.append(spanAlias, spanFecha);
+    const pie = document.createElement("div");
+    pie.className = "post-footer";
 
-      const cuerpo = document.createElement("div");
-      cuerpo.className = "post-texto";
-      cuerpo.textContent = data.texto || "";
+    const btnLike = document.createElement("button");
+    btnLike.className = "like-btn";
+    btnLike.type = "button";
 
-      const pie = document.createElement("div");
-      pie.className = "post-footer";
+    const corazon = document.createElement("span");
+    corazon.setAttribute("aria-hidden", "true");
+    corazon.textContent = "❤️";
 
-      const btnLike = document.createElement("button");
-      btnLike.className = "like-btn" + (yaDioLike ? " liked" : "");
-      btnLike.type = "button";
-      const nLikes = data.likes || 0;
-      btnLike.setAttribute("aria-pressed", yaDioLike ? "true" : "false");
-      btnLike.setAttribute("aria-label", "Me gusta. " + nLikes + (nLikes === 1 ? " persona" : " personas"));
+    const num = document.createElement("span");
+    num.className = "like-num";
 
-      const spanCorazon = document.createElement("span");
-      spanCorazon.setAttribute("aria-hidden", "true");
-      spanCorazon.textContent = "❤️";
+    btnLike.append(corazon, " ", num);
+    btnLike.onclick = () => darLike(id, post);
+    pie.appendChild(btnLike);
 
-      const spanNum = document.createElement("span");
-      spanNum.textContent = nLikes;
+    post.append(cabecera, cuerpo, pie);
+    pintarLikes(post, id, data.likes || 0);
+    return post;
+  }
 
-      btnLike.append(spanCorazon, " ", spanNum);
-      pie.appendChild(btnLike);
+  const POR_PAGINA = 50;
+  const lista      = document.getElementById("posts");
+  const estado     = document.getElementById("listaEstado");
+  const btnVerMas  = document.getElementById("verMas");
+  let cuantos      = POR_PAGINA;
+  let dejarDeOir   = null;
 
-      post.append(cabecera, cuerpo, pie);
+  function escucharMensajes() {
+    if (dejarDeOir) dejarDeOir();
+    let primeraVez = true;
 
-      btnLike.onclick = () => {
-        if (localStorage.getItem(doc.id)) { toast("Ya diste like a este mensaje"); return; }
-        db.collection("mensajes").doc(doc.id).update({ likes: (data.likes || 0) + 1 });
-        localStorage.setItem(doc.id, true);
-      };
+    dejarDeOir = db.collection("mensajes").orderBy("fecha", "desc").limit(cuantos).onSnapshot(snapshot => {
+      if (primeraVez) lista.textContent = "";
 
-      document.getElementById("posts").appendChild(post);
+      // Solo se toca lo que cambia. Así un «me gusta» no vuelve a pintar
+      // la lista entera ni te quita el foco si vas con el teclado.
+      snapshot.docChanges().forEach(cambio => {
+        const id   = cambio.doc.id;
+        const data = cambio.doc.data();
+
+        if (cambio.type === "removed") {
+          lista.children[cambio.oldIndex].remove();
+          return;
+        }
+        if (cambio.type === "modified") {
+          const post = lista.children[cambio.oldIndex];
+          pintarLikes(post, id, data.likes || 0);
+          if (cambio.oldIndex !== cambio.newIndex) {
+            post.remove();
+            lista.insertBefore(post, lista.children[cambio.newIndex] || null);
+          }
+          return;
+        }
+        const post = crearPost(id, data);
+        if (!primeraVez) post.classList.add("nuevo");
+        lista.insertBefore(post, lista.children[cambio.newIndex] || null);
+      });
+
+      primeraVez = false;
+      estado.hidden = snapshot.size > 0;
+      estado.textContent = "Todavía no hay mensajes. El primero puede ser el tuyo.";
+      btnVerMas.hidden = snapshot.size < cuantos;
+    }, () => {
+      estado.hidden = false;
+      estado.textContent = "No se han podido cargar los mensajes. Recarga la página en un momento.";
     });
+  }
+
+  btnVerMas.addEventListener("click", () => {
+    cuantos += POR_PAGINA;
+    escucharMensajes();
   });
+
+  escucharMensajes();
 
   // ── CONTADOR ONLINE ──
   const sessionId = Math.random().toString(36).slice(2);
   const presRef   = db.collection("presencia").doc(sessionId);
 
-  presRef.set({ ts: Date.now() });
-  setInterval(() => presRef.set({ ts: Date.now() }), 30000);
-  window.addEventListener("beforeunload", () => presRef.delete());
+  // Si el contador falla no pasa nada grave: el muro sigue funcionando
+  const nada = () => {};
+  const estoyAqui = () => presRef.set({ ts: Date.now() }).catch(nada);
+
+  estoyAqui();
+  setInterval(estoyAqui, 30000);
+  // pagehide es el que salta en los móviles al cerrar la pestaña
+  window.addEventListener("pagehide", () => { presRef.delete().catch(nada); });
+  window.addEventListener("pageshow", e => { if (e.persisted) estoyAqui(); });
 
   function actualizarOnline() {
     const limite = Date.now() - 2 * 60 * 1000;
@@ -677,18 +903,14 @@
       let activos = 0;
       snap.forEach(doc => {
         if (doc.data().ts > limite) activos++;
-        else doc.ref.delete();
+        else doc.ref.delete().catch(nada);
       });
-      // OJO: antes esto buscaba la etiqueta con querySelector("span:last-child").
-      // En CSS, :last-child solo cuenta ELEMENTOS, y el texto suelto que había
-      // aquí no lo es, así que ese selector apuntaba al número y lo machacaba:
-      // se veía "personas online persona online" y el contador desaparecía.
-      // Ahora la etiqueta tiene su propio id y no hay forma de confundirlos.
+      activos = Math.max(1, activos); // tú también cuentas
       const el    = document.getElementById("onlineCount");
       const label = document.getElementById("onlineLabel");
       if (el)    el.textContent = activos;
       if (label) label.textContent = (activos === 1 ? "persona online" : "personas online");
-    });
+    }).catch(nada);
   }
 
   actualizarOnline();

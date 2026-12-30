@@ -24,6 +24,7 @@ Un muro donde cualquiera puede publicar de forma anónima un mensaje corto sobre
 ```
 firebase.json     Configuración de Firebase Hosting y cabeceras de caché
 .firebaserc       A qué proyecto de Firebase se despliega
+firestore.rules   Copia de las reglas de la base de datos
 public/           Todo lo que se publica
 ```
 
@@ -32,6 +33,8 @@ public/           Todo lo que se publica
 ```bash
 firebase deploy
 ```
+
+Esto publica solo la web. La base de datos está en otro proyecto de Firebase, así que las reglas se cambian en su consola y después se copian a `firestore.rules`.
 
 ---
 
