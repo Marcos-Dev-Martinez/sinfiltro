@@ -385,33 +385,6 @@
     .ver-mas:hover { background: var(--surface); }
     [hidden] { display: none !important; }
 
-    /* ── REDES ── */
-    .redes {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.88rem;
-      margin-top: 16px;
-      padding-bottom: 8px;
-      display: flex;
-      justify-content: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .redes a {
-      color: var(--muted);
-      text-decoration: none;
-      padding: 6px 10px;
-      border-radius: 8px;
-      transition: color 0.2s, background 0.2s;
-      /* área táctil */
-      min-height: 40px;
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .redes a:hover, .redes a:active { color: var(--texto); background: var(--surface); }
-
     /* ── AVISO ── */
     .aviso {
       text-align: center;
@@ -546,14 +519,6 @@
   <p class="lista-estado" id="listaEstado">Cargando mensajes…</p>
   <div id="posts"></div>
   <button class="ver-mas" id="verMas" type="button" hidden>Ver más mensajes</button>
-
-  <!-- REDES -->
-  <!-- Van a "#" a propósito: era un proyecto de clase y no hay perfiles. -->
-  <div class="redes">
-    <a href="#">📸 Instagram</a>
-    <a href="#">🎮 Discord</a>
-    <a href="#">🎵 TikTok</a>
-  </div>
 
   <!-- AVISO -->
   <div class="aviso">
